@@ -17,7 +17,15 @@ public class PlayerControllerNetworking : NetworkBehaviour
     [Header("Stealth Config")]
     [SerializeField] private float stealthMultiplier;
     [SerializeField] private KeyCode stealthKey = KeyCode.LeftControl; // default is lctrl
-    
+
+    [Header("Stealth Camera Zoom")]
+    [SerializeField] private float stealthFOV = 45f;      // FOV while sneaking (lower = more zoomed in)
+    [SerializeField] private float zoomSmoothTime = 0.15f; // how fast it eases in/out
+
+    private Camera cam;
+    private float defaultFOV;
+    private float fovVelocity;
+
     private NetworkVariable<bool> stealthMode = new NetworkVariable<bool>(
         false,
         NetworkVariableReadPermission.Everyone,
@@ -60,7 +68,9 @@ public class PlayerControllerNetworking : NetworkBehaviour
     {
         controller = GetComponent<CharacterController>();
 
-        mainCamera = Camera.main.transform;
+        cam = Camera.main;
+        mainCamera = cam.transform;
+        defaultFOV = cam.fieldOfView;
     }
 
     private IEnumerator InitializeController()
@@ -167,6 +177,20 @@ public class PlayerControllerNetworking : NetworkBehaviour
         }
     }
 
+    // camera stuff runs after movement so it doesn't jitter
+    private void LateUpdate()
+    {
+        // only the local player's instance touches the camera
+        if (!IsSpawned || !IsOwner || cam == null)
+            return;
+
+        // zoom back out if trapped, even if ctrl is still held
+        bool sneaking = stealthMode.Value && !isTrapped.Value;
+        float targetFOV = sneaking ? stealthFOV : defaultFOV;
+
+        cam.fieldOfView = Mathf.SmoothDamp(cam.fieldOfView, targetFOV, ref fovVelocity, zoomSmoothTime);
+    }
+
     private void OnLightChargesChanged(int previous, int current)
     {
         if (IsOwner)
@@ -215,7 +239,7 @@ public class PlayerControllerNetworking : NetworkBehaviour
         {
             ItemManager.Instance?.UpdateLightUI(lightCharges.Value);
             StartCoroutine(InitializeController());
-        } 
+        }
     }
 
     // likely a temporary way to kill the ghosts;
@@ -269,5 +293,8 @@ public class PlayerControllerNetworking : NetworkBehaviour
     public override void OnNetworkDespawn()
     {
         lightCharges.OnValueChanged -= OnLightChargesChanged;
+
+        if (IsOwner && cam != null)
+            cam.fieldOfView = defaultFOV;
     }
 }
