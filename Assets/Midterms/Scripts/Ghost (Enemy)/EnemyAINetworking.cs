@@ -398,6 +398,13 @@ public class EnemyAINetworking : NetworkBehaviour
 
     private void BeginRetreat()
     {
+        // failsafe
+        if (RecoveryObjectsManager.Instance == null)
+        {
+            FailedRetreat();
+            return;
+        }
+
         var recoveryObjects = RecoveryObjectsManager.Instance.RecoveryObjects;
 
         RecoveryObject bestObject = null;
@@ -424,7 +431,20 @@ public class EnemyAINetworking : NetworkBehaviour
         }
 
         if (bestObject == null)
+        {
+            FailedRetreat();
             return;
+        }
+
+        agent.isStopped = false;
+        agent.ResetPath();
+        agent.speed = retreatSpeed;
+
+        if (!agent.SetDestination(bestPosition))
+        {
+            FailedRetreat();
+            return;
+        }
 
         targetRecoveryObject = bestObject;
         retreatDestination = bestPosition;
@@ -439,14 +459,7 @@ public class EnemyAINetworking : NetworkBehaviour
 
         //vision.SetFOVVisible(true);
 
-        agent.isStopped = false;
-        agent.ResetPath();
-
-        agent.speed = retreatSpeed;
-
-        if (!agent.SetDestination(retreatDestination))
-            return;
-
+        patrolScript.isPatroling = false;
         currentState = State.Retreat;
     }
 
@@ -455,19 +468,61 @@ public class EnemyAINetworking : NetworkBehaviour
         agent.isStopped = false;
 
         if (targetRecoveryObject == null)
+        {
+            FailedRetreat();
             return;
+        } 
 
         if (agent.pathPending)
             return;
 
-        if (agent.pathStatus == NavMeshPathStatus.PathInvalid ||
-            agent.pathStatus == NavMeshPathStatus.PathPartial)
-            return;
+        if (!agent.hasPath)
+        {
+            if (Vector3.Distance(transform.position, retreatDestination) <= agent.stoppingDistance + 0.15f)
+            {
+                BeginRecovery();
+            }
+            else
+            {
+                FailedRetreat();
+            }
 
-        if (agent.hasPath &&
-            agent.remainingDistance <= agent.stoppingDistance + 0.15f)
+            return;
+        }
+
+        if (agent.pathStatus == NavMeshPathStatus.PathInvalid || agent.pathStatus == NavMeshPathStatus.PathPartial)
+        {
+            FailedRetreat();
+            return;
+        }
+
+        if (agent.remainingDistance <= agent.stoppingDistance + 0.15f)
         {
             BeginRecovery();
+        }
+    }
+
+    private void FailedRetreat()
+    {
+        if (trappedPlayer != null)
+        {
+            trappedPlayer.SetTrappedServer(false);
+            trappedPlayer = null;
+        }
+
+        agent.isStopped = false;
+        agent.ResetPath();
+        agent.speed = patrolScript.DefaultSpeed;
+
+        vision.SetFOVVisible(true);
+
+        if (visiblePlayer != null)
+        {
+            currentState = State.Chase;
+        }
+        else
+        {
+            BeginInvestigation();
         }
     }
 
@@ -504,8 +559,10 @@ public class EnemyAINetworking : NetworkBehaviour
     {
         recoveryTimer = 0f;
 
-        agent.speed = patrolScript.DefaultSpeed;
+        playersWhoDamaged.Clear();
+        targetRecoveryObject = null;
 
+        agent.speed = patrolScript.DefaultSpeed;
         agent.isStopped = false;
 
         vision.SetFOVVisible(true);

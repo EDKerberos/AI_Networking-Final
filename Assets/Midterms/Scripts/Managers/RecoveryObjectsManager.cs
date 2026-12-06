@@ -20,6 +20,28 @@ public class RecoveryObjectsManager : MonoBehaviour
         Instance = this;
     }
 
+    private void Start()
+    {
+        RecoveryObject[] objects = FindObjectsByType<RecoveryObject>(FindObjectsSortMode.None);
+
+        foreach (RecoveryObject obj in objects)
+        {
+            Register(obj);
+        }
+        
+        /*
+        Debug.Log(
+            $"RecoveryObjectsManager: Registered {recoveryObjects.Count} recovery objects."
+        );
+
+        if (recoveryObjects.Count == 0)
+        {
+            Debug.LogError(
+                "RecoveryObjectsManager: No recovery objects found!"
+            );
+        }*/
+    }
+
     public void Register(RecoveryObject recoveryObject)
     {
         if (recoveryObject == null || recoveryObjects.Contains(recoveryObject))

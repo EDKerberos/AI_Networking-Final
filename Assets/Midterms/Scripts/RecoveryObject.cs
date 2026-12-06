@@ -3,8 +3,10 @@ using UnityEngine.AI;
 
 public class RecoveryObject : MonoBehaviour
 {
-    [SerializeField] private float recoveryRadius = 5f;
+    [Header("Recovery Settings")]
+    [SerializeField] private float recoveryRadius;
     private int sampleAttempts = 25;
+    private float navMeshSampleDistance = 3f;
 
     public float RecoveryRadius => recoveryRadius;
 
@@ -22,7 +24,7 @@ public class RecoveryObject : MonoBehaviour
     {
         destination = Vector3.zero;
 
-        if (agent == null)
+        if (agent == null || !agent.isOnNavMesh)
             return false;
 
         NavMeshPath path = new NavMeshPath();
@@ -36,7 +38,7 @@ public class RecoveryObject : MonoBehaviour
 
             Vector3 candidate = transform.position + new Vector3(randomPoint.x, 0f, randomPoint.y);
 
-            if (!NavMesh.SamplePosition(candidate, out NavMeshHit hit, 1f, agent.areaMask))
+            if (!NavMesh.SamplePosition(candidate, out NavMeshHit hit, navMeshSampleDistance, agent.areaMask))
                 continue;
 
             Vector3 offset = hit.position - transform.position;
