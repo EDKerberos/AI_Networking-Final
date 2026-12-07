@@ -16,7 +16,7 @@ public class MultiplayerMenu : MonoBehaviour
     [SerializeField] private float startDelay = 1.2f; // time to show "Friend joined!" before loading
 
     //private const string WebGLConnectionType = "wss";
-    private const string ConnectionType = "dtls"; // encrypted; "udp" also works
+    private const string ConnectionType = "wss"; // works in browsers (Web) and desktop
     private const int MaxConnections = 1;          // 2-player lobby: host + 1 friend
 
     private int attempt;          // bumps on cancel so late async results get ignored
@@ -83,6 +83,7 @@ public class MultiplayerMenu : MonoBehaviour
             if (myAttempt != attempt) return; // player pressed X while we were waiting
 
             var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+            transport.UseWebSockets = true;
             transport.SetRelayServerData(allocation.ToRelayServerData(ConnectionType));
 
             if (NetworkManager.Singleton.StartHost())
@@ -115,6 +116,7 @@ public class MultiplayerMenu : MonoBehaviour
             if (myAttempt != attempt) return; // cancelled
 
             var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+            transport.UseWebSockets = true;
             transport.SetRelayServerData(joinAllocation.ToRelayServerData(ConnectionType));
 
             if (!NetworkManager.Singleton.StartClient())
@@ -146,7 +148,7 @@ public class MultiplayerMenu : MonoBehaviour
 
     private void OnClientConnected(ulong clientId)
     {
-        if (lobby == null) return;
+        if (lobby == null) return; 
         var nm = NetworkManager.Singleton;
 
         if (nm.IsServer)

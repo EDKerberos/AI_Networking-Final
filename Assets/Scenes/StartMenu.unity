@@ -6656,6 +6656,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1923388176020715745, guid: 28d6c372c0739f942b191917c05b6b4c, type: 3}
+      propertyPath: m_UseWebSockets
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1923388176020715745, guid: 28d6c372c0739f942b191917c05b6b4c, type: 3}
       propertyPath: m_DisconnectTimeoutMS
       value: 5000
       objectReference: {fileID: 0}
