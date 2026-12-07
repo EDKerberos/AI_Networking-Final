@@ -5,20 +5,29 @@ using TMPro;
 
 public class GameStateManager : NetworkBehaviour
 {
+    public enum GameResult { Playing, Lost, Won }
+
     public static GameStateManager Instance { get; private set; }
 
-    //[Header("Game Over Config")]
+    [Header("Screens")]
     [SerializeField] private GameObject gameOverUI;
     [SerializeField] private GameObject winUI;
+    [Tooltip("Optional. Leave empty to show votes on the Game Over / Win screen's Status text.")]
     [SerializeField] private TMP_Text voteText;
+
+    [Header("Config")]
+    [SerializeField] private int playersNeeded = 2;
+    [SerializeField] private string mainMenuScene = "StartMenu";
 
     private NetworkList<ulong> retryVotes = new NetworkList<ulong>();
 
-    private NetworkVariable<bool> retryAvailable = new NetworkVariable<bool>(
-        false,
+    private NetworkVariable<GameResult> result = new NetworkVariable<GameResult>(
+        GameResult.Playing,
         NetworkVariableReadPermission.Everyone,
         NetworkVariableWritePermission.Server
     );
+
+    public GameResult Result => result.Value;
 
     private void Awake()
     {
@@ -31,42 +40,116 @@ public class GameStateManager : NetworkBehaviour
         Instance = this;
 
         // just to make sure
-        gameOverUI.SetActive(false);
+        if (gameOverUI) gameOverUI.SetActive(false);
+        if (winUI) winUI.SetActive(false);
+
+        HookScreen(gameOverUI);
+        HookScreen(winUI);
     }
 
-    public void ShowGameOver()
+    public override void OnDestroy()
     {
-        gameOverUI.SetActive(true);
+        if (Instance == this) Instance = null;
+        base.OnDestroy();
+    }
 
-        if (IsServer)
-            retryAvailable.Value = true;
+    // connects the screen's Try Again / Main Menu buttons to the network
+    private void HookScreen(GameObject ui)
+    {
+        if (!ui) return;
+
+        var screen = ui.GetComponentInChildren<GameOverScreen>(true);
+        if (!screen) return;
+
+        screen.onRetry.AddListener(RequestRetry);
+        screen.onMainMenu.AddListener(LeaveSession);
+    }
+
+    /*
+    =================
+    TRIGGERS (server)
+    =================
+    */
+
+    public void TriggerGameOver()
+    {
+        if (!IsServer || result.Value != GameResult.Playing)
+            return;
+
+        result.Value = GameResult.Lost;
+    }
+
+    public void TriggerWin()
+    {
+        if (!IsServer || result.Value != GameResult.Playing)
+            return;
+
+        result.Value = GameResult.Won;
+    }
+
+    // kept so old calls still work (e.g. the enemy's GameOverClientRpc)
+    public void ShowGameOver() => TriggerGameOver();
+    public void ShowWin() => TriggerWin();
+
+    /*
+    =================
+    UI
+    =================
+    */
+
+    private void ApplyResult(GameResult r)
+    {
+        if (gameOverUI) gameOverUI.SetActive(r == GameResult.Lost);
+        if (winUI) winUI.SetActive(r == GameResult.Won);
 
         UpdateVoteUI();
     }
 
-    public void ShowWin()
+    private void UpdateVoteUI()
     {
-        winUI.SetActive(true);
+        string text = retryVotes.Count > 0
+            ? $"Waiting for other players... {retryVotes.Count}/{playersNeeded}"
+            : "";
 
-        if (IsServer)
-            retryAvailable.Value = true;
-
-        UpdateVoteUI();
+        SetStatus(text);
     }
 
-    // for retry button
+    private void SetStatus(string text)
+    {
+        if (voteText != null)
+        {
+            voteText.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            voteText.text = text;
+            return;
+        }
+
+        GameObject ui = result.Value == GameResult.Won ? winUI : gameOverUI;
+        if (ui == null || !ui.activeInHierarchy) return;
+
+        var screen = ui.GetComponentInChildren<GameOverScreen>(true);
+        if (screen) screen.SetStatus(text);
+    }
+
+    /*
+    =================
+    BUTTONS
+    =================
+    */
+
+    // Try Again button
     public void RequestRetry()
     {
         if (!IsSpawned)
             return;
 
-        voteText.gameObject.SetActive(true);
         RetryServerRpc();
     }
 
-    private void UpdateVoteUI()
+    // Main Menu button (GameOverScreen loads the menu scene right after this)
+    public void LeaveSession()
     {
-        voteText.text = $"Waiting for other players... {retryVotes.Count}/2";
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+            NetworkManager.Singleton.Shutdown();
     }
 
     private void RestartLevel()
@@ -74,10 +157,9 @@ public class GameStateManager : NetworkBehaviour
         if (!IsServer)
             return;
 
+        retryVotes.Clear();
+
         string currentScene = SceneManager.GetActiveScene().name;
-
-        retryAvailable.Value = false;
-
         NetworkManager.SceneManager.LoadScene(currentScene, LoadSceneMode.Single);
     }
 
@@ -90,14 +172,56 @@ public class GameStateManager : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         retryVotes.OnListChanged += OnRetryVotesChanged;
+        result.OnValueChanged += OnResultChanged;
+        NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
 
+        ApplyResult(result.Value);
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        retryVotes.OnListChanged -= OnRetryVotesChanged;
+        result.OnValueChanged -= OnResultChanged;
+
+        if (NetworkManager != null)
+            NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
+    }
+
+    private void OnResultChanged(GameResult previous, GameResult current)
+    {
+        ApplyResult(current);
+    }
+
+    private void OnRetryVotesChanged(NetworkListEvent<ulong> change)
+    {
         UpdateVoteUI();
+    }
+
+    private void OnClientDisconnected(ulong clientId)
+    {
+        // host left -> client goes back to the menu
+        if (!IsServer && clientId == NetworkManager.LocalClientId)
+        {
+            LeaveSession();
+            SceneManager.LoadScene(mainMenuScene);
+            return;
+        }
+
+        // friend left -> remove their vote and let the host know
+        if (IsServer && clientId != NetworkManager.LocalClientId)
+        {
+            if (retryVotes.Contains(clientId))
+                retryVotes.Remove(clientId);
+
+            if (result.Value != GameResult.Playing)
+                SetStatus("Your friend left the game.");
+        }
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void RetryServerRpc(RpcParams rpcParams = default)
     {
-        if (!retryAvailable.Value)
+        if (result.Value == GameResult.Playing)
             return;
 
         ulong senderId = rpcParams.Receive.SenderClientId;
@@ -105,7 +229,7 @@ public class GameStateManager : NetworkBehaviour
         if (!NetworkManager.ConnectedClients.ContainsKey(senderId))
             return;
 
-        if (NetworkManager.ConnectedClientsIds.Count != 2)
+        if (NetworkManager.ConnectedClientsIds.Count < playersNeeded)
             return;
 
         // stops players from voting more than once
@@ -116,20 +240,8 @@ public class GameStateManager : NetworkBehaviour
 
         Debug.Log($"Player {senderId} voted to retry!");
 
-        // Both players have voted.
-        if (retryVotes.Count >= 2)
-        {
+        // everyone voted
+        if (retryVotes.Count >= playersNeeded)
             RestartLevel();
-        }
-    }
-
-    private void OnRetryVotesChanged(NetworkListEvent<ulong> change)
-    {
-        UpdateVoteUI();
-    }
-
-    public override void OnNetworkDespawn()
-    {
-        retryVotes.OnListChanged -= OnRetryVotesChanged;
     }
 }

@@ -6665,7 +6665,7 @@ PrefabInstance:
       objectReference: {fileID: 845525062}
     - target: {fileID: 8501463076288431310, guid: 28d6c372c0739f942b191917c05b6b4c, type: 3}
       propertyPath: gameSceneName
-      value: Zac Scene
+      value: game
       objectReference: {fileID: 0}
     - target: {fileID: 8501463076288431310, guid: 28d6c372c0739f942b191917c05b6b4c, type: 3}
       propertyPath: joinCodeInput
