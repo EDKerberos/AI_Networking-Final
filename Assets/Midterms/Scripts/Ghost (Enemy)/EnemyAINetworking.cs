@@ -651,7 +651,7 @@ public class EnemyAINetworking : NetworkBehaviour
     [ClientRpc]
     private void GameOverClientRpc()
     {
-        GameStateManager.Instance?.ShowGameOver();
+        GameStateManager.Instance.TriggerGameOver();
     }
 
     public override void OnNetworkDespawn()
