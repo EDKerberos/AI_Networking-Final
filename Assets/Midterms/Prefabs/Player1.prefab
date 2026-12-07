@@ -139,7 +139,7 @@ MonoBehaviour:
   Ownership: 1
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
-  m_InScenePlaced: 1
+  m_InScenePlaced: 0
   ActiveSceneSynchronization: 0
   SceneMigrationSynchronization: 0
   SpawnWithObservers: 1
@@ -247,7 +247,7 @@ MonoBehaviour:
   baseSpeed: 5
   mainCamera: {fileID: 0}
   gravity: -20
-  stealthMultiplier: 0.75
+  stealthMultiplier: 0.5
   stealthKey: 306
   stealthFOV: 45
   zoomSmoothTime: 0.15

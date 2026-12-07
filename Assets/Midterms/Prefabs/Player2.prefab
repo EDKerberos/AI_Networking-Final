@@ -132,7 +132,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 978132593
+  GlobalObjectIdHash: 2743383650
   InScenePlacedSourceGlobalObjectIdHash: 1601425741
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -247,8 +247,10 @@ MonoBehaviour:
   baseSpeed: 5
   mainCamera: {fileID: 0}
   gravity: -20
-  stealthMultiplier: 0.75
+  stealthMultiplier: 0.5
   stealthKey: 306
+  stealthFOV: 45
+  zoomSmoothTime: 0.15
   lightKey: 101
   lightRange: 2
   soundRadius: 7
