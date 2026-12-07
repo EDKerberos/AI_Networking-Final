@@ -16,7 +16,7 @@ MonoBehaviour:
   settings:
     shader: {fileID: 4800000, guid: c5bf1deea20c9e14dab64904e2229568, type: 3}
     injectionPoint: 550
-    showInSceneView: 0
+    showInSceneView: 1
     bands: 12
     bandStrength: 0.5
     saturation: 2
