@@ -6209,7 +6209,6 @@ MonoBehaviour:
   candyText: {fileID: 3153889039695308153}
   timeText: {fileID: 8389980115252941822}
   statusText: {fileID: 2012743822076516313}
-  retryButton: {fileID: 0}
   menuButton: {fileID: 7683374915882548349}
   copyStatusFrom: {fileID: 0}
   confetti:
@@ -6226,8 +6225,32 @@ MonoBehaviour:
   sfx: {fileID: 8300000, guid: 44d77527f1c0bdf46bff1636da35aaf9, type: 3}
   music: {fileID: 0}
   stopMusic: 1
-  reloadSceneOnRetry: 1
-  onRetry:
+  playAgain: 1
+  playAgainButton: {fileID: 0}
+  confirmPopup: {fileID: 0}
+  confirmText: {fileID: 0}
+  yesButton: {fileID: 0}
+  noButton: {fileID: 0}
+  testWithoutNetworking: 0
+  testFriendSaysYes: 1
+  playAgainLabel: Play Again
+  cancelLabel: Cancel
+  askingText: Waiting for your friend to say yes...
+  friendAskedText: Your friend wants to play again!
+  friendSaidNoText: Your friend said no.
+  friendCancelledText: Your friend changed their mind.
+  startingText: Here we go again!
+  friendAskedSfx: {fileID: 0}
+  onPlayAgainAsk:
+    m_PersistentCalls:
+      m_Calls: []
+  onPlayAgainCancel:
+    m_PersistentCalls:
+      m_Calls: []
+  onPlayAgainAnswer:
+    m_PersistentCalls:
+      m_Calls: []
+  onPlayAgainStart:
     m_PersistentCalls:
       m_Calls: []
   mainMenuScene: StartMenu
@@ -6922,7 +6945,6 @@ MonoBehaviour:
   candyText: {fileID: 3688687027539838873}
   timeText: {fileID: 7953418249706715446}
   statusText: {fileID: 2761887071846398777}
-  retryButton: {fileID: 0}
   menuButton: {fileID: 6374442323512305071}
   copyStatusFrom: {fileID: 0}
   confetti: []
@@ -6935,8 +6957,32 @@ MonoBehaviour:
   sfx: {fileID: 8300000, guid: 5e475d71ddce8114884ff4cb6a9f8c3e, type: 3}
   music: {fileID: 0}
   stopMusic: 1
-  reloadSceneOnRetry: 1
-  onRetry:
+  playAgain: 1
+  playAgainButton: {fileID: 0}
+  confirmPopup: {fileID: 0}
+  confirmText: {fileID: 0}
+  yesButton: {fileID: 0}
+  noButton: {fileID: 0}
+  testWithoutNetworking: 0
+  testFriendSaysYes: 1
+  playAgainLabel: Play Again
+  cancelLabel: Cancel
+  askingText: Waiting for your friend to say yes...
+  friendAskedText: Your friend wants to play again!
+  friendSaidNoText: Your friend said no.
+  friendCancelledText: Your friend changed their mind.
+  startingText: Here we go again!
+  friendAskedSfx: {fileID: 0}
+  onPlayAgainAsk:
+    m_PersistentCalls:
+      m_Calls: []
+  onPlayAgainCancel:
+    m_PersistentCalls:
+      m_Calls: []
+  onPlayAgainAnswer:
+    m_PersistentCalls:
+      m_Calls: []
+  onPlayAgainStart:
     m_PersistentCalls:
       m_Calls: []
   mainMenuScene: StartMenu

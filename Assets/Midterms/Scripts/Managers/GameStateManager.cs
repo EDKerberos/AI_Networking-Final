@@ -1,24 +1,16 @@
 using UnityEngine;
 using Unity.Netcode;
 using UnityEngine.SceneManagement;
-using TMPro;
 
 public class GameStateManager : NetworkBehaviour
 {
     public static GameStateManager Instance { get; private set; }
 
-    //[Header("Game Over Config")]
     [SerializeField] private GameObject gameOverUI;
     [SerializeField] private GameObject winUI;
-    [SerializeField] private TMP_Text voteText;
 
-    private NetworkList<ulong> retryVotes = new NetworkList<ulong>();
-
-    private NetworkVariable<bool> retryAvailable = new NetworkVariable<bool>(
-        false,
-        NetworkVariableReadPermission.Everyone,
-        NetworkVariableWritePermission.Server
-    );
+    private bool gameEnded;   // win / lose only once
+    private bool leaving;     // I pressed Main Menu: don't show "friend left"
 
     private void Awake()
     {
@@ -30,106 +22,190 @@ public class GameStateManager : NetworkBehaviour
 
         Instance = this;
 
-        // just to make sure
-        gameOverUI.SetActive(false);
+        if (gameOverUI) gameOverUI.SetActive(false);
+        if (winUI) winUI.SetActive(false);
     }
 
-    public void ShowGameOver()
+    private void Start()
     {
-        gameOverUI.SetActive(true);
+        // Play Again + Main Menu buttons on both end screens
+        foreach (var ui in new[] { gameOverUI, winUI })
+        {
+            var screen = ui ? ui.GetComponent<GameOverScreen>() : null;
+            if (!screen) continue;
 
-        if (IsServer)
-            retryAvailable.Value = true;
+            screen.onPlayAgainAsk.AddListener(PlayAgainAskRpc);
+            screen.onPlayAgainCancel.AddListener(PlayAgainCancelRpc);
+            screen.onPlayAgainAnswer.AddListener(PlayAgainAnswerRpc);
+            screen.onPlayAgainStart.AddListener(RestartLevel);
+            screen.onMainMenu.AddListener(LeaveSession);
+        }
 
-        UpdateVoteUI();
+        // "Your friend left" popup's Main Menu button
+        var friendLeft = FriendLeftPopup.Find();
+        if (friendLeft) friendLeft.onMainMenu.AddListener(LeaveSession);
+
+        // Pause menu ¨ Quit / Main Menu
+        if (PauseMenu.Instance != null) PauseMenu.Instance.OnQuitPressed += LeaveSession;
+
+        if (NetworkManager.Singleton != null)
+            NetworkManager.Singleton.OnClientDisconnectCallback += OnClientDisconnected;
     }
 
-    public void ShowWin()
+    public override void OnDestroy()
     {
-        winUI.SetActive(true);
+        if (NetworkManager.Singleton != null)
+            NetworkManager.Singleton.OnClientDisconnectCallback -= OnClientDisconnected;
 
-        if (IsServer)
-            retryAvailable.Value = true;
+        if (Instance == this) Instance = null;
 
-        UpdateVoteUI();
-    }
-
-    // for retry button
-    public void RequestRetry()
-    {
-        if (!IsSpawned)
-            return;
-
-        voteText.gameObject.SetActive(true);
-        RetryServerRpc();
-    }
-
-    private void UpdateVoteUI()
-    {
-        voteText.text = $"Waiting for other players... {retryVotes.Count}/2";
-    }
-
-    private void RestartLevel()
-    {
-        if (!IsServer)
-            return;
-
-        string currentScene = SceneManager.GetActiveScene().name;
-
-        retryAvailable.Value = false;
-
-        NetworkManager.SceneManager.LoadScene(currentScene, LoadSceneMode.Single);
+        base.OnDestroy();
     }
 
     /*
     =================
-    NETWORKING STUFF
+    WIN / LOSE
     =================
     */
 
-    public override void OnNetworkSpawn()
+    public void ShowGameOver()
     {
-        retryVotes.OnListChanged += OnRetryVotesChanged;
+        if (gameEnded) return;
+        gameEnded = true;
 
-        UpdateVoteUI();
+        HauntFeed.Instance?.ClearAll();
+        AnnouncementBanner.Instance?.HideNow();
+        gameOverUI.SetActive(true);
     }
 
-    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void RetryServerRpc(RpcParams rpcParams = default)
+    public void ShowWin()
     {
-        if (!retryAvailable.Value)
-            return;
+        if (gameEnded) return;
+        gameEnded = true;
 
-        ulong senderId = rpcParams.Receive.SenderClientId;
+        HauntFeed.Instance?.ClearAll();
+        AnnouncementBanner.Instance?.HideNow();
+        winUI.SetActive(true);
+    }
 
-        if (!NetworkManager.ConnectedClients.ContainsKey(senderId))
-            return;
 
-        if (NetworkManager.ConnectedClientsIds.Count != 2)
-            return;
+    public void TriggerWin()
+    {
+        if (!IsServer) return;
+        WinRpc();
+    }
 
-        // stops players from voting more than once
-        if (retryVotes.Contains(senderId))
-            return;
+    public void TriggerGameOver()
+    {
+        if (!IsServer) return;
+        GameOverRpc();
+    }
 
-        retryVotes.Add(senderId);
+    [Rpc(SendTo.Everyone)]
+    private void WinRpc() => ShowWin();
 
-        Debug.Log($"Player {senderId} voted to retry!");
+    [Rpc(SendTo.Everyone)]
+    private void GameOverRpc() => ShowGameOver();
 
-        // Both players have voted.
-        if (retryVotes.Count >= 2)
+    /*
+    =================
+    FRIEND LEFT
+    =================
+    */
+
+    private bool hadFriend;          
+    private bool friendLeftShown;
+
+    private void OnClientDisconnected(ulong clientId)
+    {
+        var nm = NetworkManager.Singleton;
+        if (nm == null || nm.IsServer && clientId == nm.LocalClientId) return;
+        ShowFriendLeft(nm.IsServer ? false : true);
+    }
+
+    // Backup check every frame, in case the disconnect event is missed
+    private void Update()
+    {
+        if (leaving || friendLeftShown) return;
+
+        var nm = NetworkManager.Singleton;
+        if (nm == null)
         {
-            RestartLevel();
+            if (hadFriend) ShowFriendLeft(true);
+            return;
+        }
+
+        if (nm.IsServer)
+        {
+            if (nm.ConnectedClientsIds.Count >= 2) hadFriend = true;
+            else if (hadFriend) ShowFriendLeft(false);        // friend left
+        }
+        else
+        {
+            if (nm.IsConnectedClient) hadFriend = true;
+            else if (hadFriend) ShowFriendLeft(true);         // host left / connection lost
         }
     }
 
-    private void OnRetryVotesChanged(NetworkListEvent<ulong> change)
+    private void ShowFriendLeft(bool hostLeft)
     {
-        UpdateVoteUI();
+        if (leaving || friendLeftShown) return;
+        friendLeftShown = true;
+        FriendLeftPopup.ShowNow(hostLeft: hostLeft);
     }
 
-    public override void OnNetworkDespawn()
+    // Main Menu (end screens + friend left popup)
+    public void LeaveSession()
     {
-        retryVotes.OnListChanged -= OnRetryVotesChanged;
+        leaving = true;
+
+        var nm = NetworkManager.Singleton;
+        if (nm == null) return;
+
+        nm.OnClientDisconnectCallback -= OnClientDisconnected;
+        nm.Shutdown();
+
+        // StartMenu has its own NETWORK MANAGER. Remove this one so there aren't two.
+        Destroy(nm.gameObject);
+    }
+
+    /*
+    =================
+    PLAY AGAIN
+    =================
+    */
+
+    [Rpc(SendTo.NotMe, InvokePermission = RpcInvokePermission.Everyone)]
+    public void PlayAgainAskRpc() => GameOverScreen.Current?.FriendAskedPlayAgain();
+
+    [Rpc(SendTo.NotMe, InvokePermission = RpcInvokePermission.Everyone)]
+    public void PlayAgainCancelRpc() => GameOverScreen.Current?.FriendCancelledPlayAgain();
+
+    [Rpc(SendTo.NotMe, InvokePermission = RpcInvokePermission.Everyone)]
+    public void PlayAgainAnswerRpc(bool yes) => GameOverScreen.Current?.FriendAnsweredPlayAgain(yes);
+
+    private void RestartLevel()
+    {
+        if (!IsServer) return;
+
+        foreach (var client in NetworkManager.ConnectedClientsList)
+        {
+            if (client.PlayerObject != null && client.PlayerObject.IsSpawned)
+                client.PlayerObject.Despawn(true);
+        }
+
+        NetworkManager.SceneManager.LoadScene(SceneManager.GetActiveScene().name, LoadSceneMode.Single);
+    }
+
+    /*
+    =================
+    BANNER
+    =================
+    */
+
+    [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Everyone)]
+    public void BannerRpc(string text, float seconds = -1f)
+    {
+        AnnouncementBanner.Instance?.Show(text, seconds);
     }
 }

@@ -106,6 +106,8 @@ public class CreditsPanel : MonoBehaviour
             scroll.StopMovement();
             scroll.verticalNormalizedPosition = 1f;   // start at the top
         }
+        var fit = panel ? panel.GetComponent<UIFitToScreen>() : null;
+        if (fit) panelScale = fit.FitScale();
         DOTween.Kill(this);
         var seq = DOTween.Sequence().SetId(this).SetUpdate(true).SetLink(gameObject);
         if (dim) { dim.alpha = 0f; seq.Join(dim.DOFade(dimAlpha, 0.25f)); }

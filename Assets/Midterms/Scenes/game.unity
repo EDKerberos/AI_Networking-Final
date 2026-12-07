@@ -25509,6 +25509,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WinPad
   ShowTopMostFoldoutHeaderGroup: 1
   requiredCandies: 85
+  requiredPlayers: 2
 --- !u!114 &907244331
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29924,6 +29925,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6e5bb9565ab476a4cafcfa78b4fd92da, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CandyCounter
+--- !u!1 &1057667920 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7020814553608007737, guid: b8be37c8dbb4406419d542e69e6716d9, type: 3}
+  m_PrefabInstance: {fileID: 1057667918}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1057667921 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7647470981362867443, guid: b8be37c8dbb4406419d542e69e6716d9, type: 3}
+  m_PrefabInstance: {fileID: 1057667918}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1059424505 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 5295616544928137153, guid: a6201ef76d5819d488698cbb0a9975e3, type: 3}
@@ -32762,9 +32773,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameStateManager
   ShowTopMostFoldoutHeaderGroup: 1
-  gameOverUI: {fileID: 1188447950}
-  winUI: {fileID: 457589426}
-  voteText: {fileID: 2129508827}
+  gameOverUI: {fileID: 1057667921}
+  winUI: {fileID: 1057667920}
 --- !u!114 &1172687781
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -7,14 +7,10 @@ using UnityEngine.SceneManagement;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
 
-// Shows itself with an animation whenever its GameObject is turned on,
-// so GameStateManager.gameOverUI / winUI .SetActive(true) works without any extra code.
-// Used for both the lose screen (Game Over) and the win screen (Is Win ticked: candy rain).
 public class GameOverScreen : MonoBehaviour
 {
     public static bool IsShowing { get; private set; }
 
-    [Tooltip("Ticked on the Win screen: candy rain, and ShowWin() finds this one.")]
     [SerializeField] bool isWin;
 
     [Header("Parts")]
@@ -25,11 +21,8 @@ public class GameOverScreen : MonoBehaviour
     [SerializeField] TMP_Text subtitleText;
     [SerializeField] TMP_Text candyText;
     [SerializeField] TMP_Text timeText;
-    [Tooltip("Shows 'Waiting for other players...'. Drag this into GameStateManager's Vote Text.")]
     [SerializeField] TMP_Text statusText;
-    [SerializeField] Button retryButton;
     [SerializeField] Button menuButton;
-    [Tooltip("Optional: copies this text into Status every frame (e.g. the Game Over status that GameStateManager writes votes to).")]
     [SerializeField] TMP_Text copyStatusFrom;
 
     [Header("Win: candy rain")]
@@ -37,34 +30,53 @@ public class GameOverScreen : MonoBehaviour
     [SerializeField] int confettiCount = 36;
 
     [Header("Words")]
-    [Tooltip("One is picked at random each time.")]
-    [SerializeField] string[] subtitles =
+    [SerializeField]
+    string[] subtitles =
     {
         "The ghosts got you...",
         "Prom is cancelled. Forever.",
         "Nobody escapes the manor... yet.",
     };
-    [Tooltip("{count} and {goal} are filled in from the Candy Counter.")]
     [SerializeField] string candyFormat = "{count} / {goal}";
 
-    [Header("Sound (this screen only)")]
-    [Tooltip("Plays once when this screen appears. Each screen (Game Over / Win) has its own.")]
-    [FormerlySerializedAs("gameOverSfx")] [SerializeField] AudioClip sfx;
-    [Tooltip("Plays instead of the level music while this screen is up. Leave empty for silence.")]
-    [FormerlySerializedAs("gameOverMusic")] [SerializeField] AudioClip music;
+    [Header("Sound")]
+    [FormerlySerializedAs("gameOverSfx")][SerializeField] AudioClip sfx;
+    [FormerlySerializedAs("gameOverMusic")][SerializeField] AudioClip music;
     [SerializeField] bool stopMusic = true;
 
-    [Header("Buttons")]
-    [Tooltip("Single player / testing: Try Again reloads this scene. Turn off when networking handles retry (e.g. GameStateManager.RequestRetry in On Retry).")]
-    [SerializeField] bool reloadSceneOnRetry = true;
-    public UnityEvent onRetry;
+    [Header("Play Again")]
+    [SerializeField] bool playAgain = true;
+    [FormerlySerializedAs("retryButton")][SerializeField] Button playAgainButton;
+    [SerializeField] GameObject confirmPopup;
+    [SerializeField] TMP_Text confirmText;
+    [SerializeField] Button yesButton;
+    [SerializeField] Button noButton;
+    [SerializeField] bool testWithoutNetworking = true;
+    [SerializeField] bool testFriendSaysYes = true;
+    [SerializeField] string playAgainLabel = "Play Again";
+    [SerializeField] string cancelLabel = "Cancel";
+    [SerializeField] string askingText = "Waiting for your friend to say yes...";
+    [SerializeField] string friendAskedText = "Your friend wants to play again!";
+    [SerializeField] string friendSaidNoText = "Your friend said no.";
+    [SerializeField] string friendCancelledText = "Your friend changed their mind.";
+    [SerializeField] string startingText = "Here we go again!";
+    [SerializeField] AudioClip friendAskedSfx;
+    public UnityEvent onPlayAgainAsk;
+    public UnityEvent onPlayAgainCancel;
+    public UnityEvent<bool> onPlayAgainAnswer;
+    public UnityEvent onPlayAgainStart;
+
+    [Header("Main Menu")]
     [SerializeField] string mainMenuScene = "StartMenu";
-    [Tooltip("Runs before going to the main menu (e.g. NetworkManager.Shutdown).")]
     public UnityEvent onMainMenu;
     [SerializeField] bool unlockCursor = true;
 
+    public enum PlayAgainState { None, Asking, FriendAsked, Starting }
+
     readonly List<GameObject> rain = new List<GameObject>();
     public bool IsWin => isWin;
+    public PlayAgainState PlayAgainStatus { get; private set; }
+    public static GameOverScreen Current { get; private set; }
     Vector3 panelScale = Vector3.one, ghostScale = Vector3.one;
     Vector2 ghostHome;
     float dimAlpha = 1f;
@@ -77,7 +89,10 @@ public class GameOverScreen : MonoBehaviour
         if (panel) panelScale = panel.localScale;
         if (ghost) { ghostHome = ghost.anchoredPosition; ghostScale = ghost.localScale; }
         if (dim) dimAlpha = dim.alpha > 0f ? dim.alpha : 1f;
-        if (retryButton) retryButton.onClick.AddListener(Retry);
+        if (playAgain && (!playAgainButton || !confirmPopup)) BuildPlayAgain();
+        if (playAgainButton) { playAgainButton.gameObject.SetActive(playAgain); playAgainButton.onClick.AddListener(PressPlayAgain); }
+        if (yesButton) yesButton.onClick.AddListener(() => AnswerFriend(true));
+        if (noButton) noButton.onClick.AddListener(() => AnswerFriend(false));
         if (menuButton) menuButton.onClick.AddListener(MainMenu);
     }
 
@@ -92,7 +107,6 @@ public class GameOverScreen : MonoBehaviour
         return null;
     }
 
-    /// <summary>Shows the lose screen (same as turning its GameObject on).</summary>
     public static void ShowNow(bool win = false)
     {
         var s = Find(win);
@@ -123,6 +137,8 @@ public class GameOverScreen : MonoBehaviour
     void OnDisable()
     {
         IsShowing = false;
+        if (Current == this) Current = null;
+        CancelInvoke();
         DOTween.Kill(this);
         foreach (var go in rain) if (go) Destroy(go);
         rain.Clear();
@@ -131,7 +147,11 @@ public class GameOverScreen : MonoBehaviour
     void Play()
     {
         IsShowing = true;
+        Current = this;
         leaving = false;
+        CancelInvoke();
+        SetPlayAgainState(PlayAgainState.None, "");
+        if (confirmPopup) confirmPopup.SetActive(false);
         transform.SetAsLastSibling();
 
         HauntFeed.Instance?.ClearAll();
@@ -150,8 +170,6 @@ public class GameOverScreen : MonoBehaviour
 
         if (subtitleText && subtitles != null && subtitles.Length > 0)
             subtitleText.text = subtitles[Random.Range(0, subtitles.Length)];
-        if (statusText) statusText.text = "";
-        if (retryButton) retryButton.interactable = true;
         if (menuButton) menuButton.interactable = true;
 
         var counter = CandyCounter.Instance;
@@ -161,6 +179,8 @@ public class GameOverScreen : MonoBehaviour
         SetCandy(0, goal);
 
         DOTween.Kill(this);
+        var fit = panel ? panel.GetComponent<UIFitToScreen>() : null;
+        if (fit) panelScale = fit.FitScale();
         var seq = DOTween.Sequence().SetId(this).SetUpdate(true).SetLink(gameObject);
         if (dim) { dim.alpha = 0f; seq.Insert(0f, dim.DOFade(dimAlpha, 0.5f)); }
         if (panel) { panel.localScale = panelScale * 0.6f; seq.Insert(0.1f, panel.DOScale(panelScale, 0.45f).SetEase(Ease.OutBack, 1.8f)); }
@@ -188,9 +208,9 @@ public class GameOverScreen : MonoBehaviour
         seq.Insert(0.85f, DOTween.To(() => shown, v => { shown = v; SetCandy(v, goal); }, count, Mathf.Clamp(count * 0.03f, 0.3f, 1f)));
 
         float at = 1.1f;
-        foreach (var b in new[] { retryButton, menuButton })
+        foreach (var b in new[] { playAgainButton, menuButton })
         {
-            if (!b) continue;
+            if (!b || !b.gameObject.activeSelf) continue;
             var rt = (RectTransform)b.transform;
             rt.localScale = Vector3.zero;
             seq.Insert(at, rt.DOScale(1f, 0.35f).SetEase(Ease.OutBack, 2.5f));
@@ -243,18 +263,208 @@ public class GameOverScreen : MonoBehaviour
         if (candyText) candyText.text = candyFormat.Replace("{count}", count.ToString()).Replace("{goal}", goal.ToString());
     }
 
-    /// <summary>For the vote text, e.g. "Waiting for other players... 1/2".</summary>
     public void SetStatus(string text) { if (statusText) statusText.text = text; }
 
-    public void Retry()
+    public void PressPlayAgain()
     {
         if (leaving) return;
-        if (retryButton) retryButton.interactable = false;
-        onRetry?.Invoke();
-        if (!reloadSceneOnRetry) return;
-        leaving = true;
+        switch (PlayAgainStatus)
+        {
+            case PlayAgainState.None:
+                SetPlayAgainState(PlayAgainState.Asking, askingText);
+                onPlayAgainAsk?.Invoke();
+                if (testWithoutNetworking) Invoke(nameof(TestFriendAnswers), 2f);
+                break;
+            case PlayAgainState.Asking:
+                CancelInvoke(nameof(TestFriendAnswers));
+                SetPlayAgainState(PlayAgainState.None, "");
+                onPlayAgainCancel?.Invoke();
+                break;
+            case PlayAgainState.FriendAsked:
+                AnswerFriend(true);
+                break;
+        }
+    }
+
+    public void FriendAskedPlayAgain()
+    {
+        if (leaving || PlayAgainStatus == PlayAgainState.Starting || PlayAgainStatus == PlayAgainState.FriendAsked) return;
+        if (PlayAgainStatus == PlayAgainState.Asking) { StartPlayAgain(); return; }
+        SetPlayAgainState(PlayAgainState.FriendAsked, "");
+        AudioManager.PlaySfx(friendAskedSfx);
+        ShowConfirm(true);
+    }
+
+    public void FriendAnsweredPlayAgain(bool yes)
+    {
+        if (leaving || PlayAgainStatus != PlayAgainState.Asking) return;
+        if (yes) StartPlayAgain();
+        else SetPlayAgainState(PlayAgainState.None, friendSaidNoText);
+    }
+
+    public void FriendCancelledPlayAgain()
+    {
+        if (PlayAgainStatus != PlayAgainState.FriendAsked) return;
+        ShowConfirm(false);
+        SetPlayAgainState(PlayAgainState.None, friendCancelledText);
+    }
+
+    public void AnswerFriend(bool yes)
+    {
+        if (leaving || PlayAgainStatus != PlayAgainState.FriendAsked) return;
+        ShowConfirm(false);
+        onPlayAgainAnswer?.Invoke(yes);
+        if (yes) StartPlayAgain();
+        else SetPlayAgainState(PlayAgainState.None, "");
+    }
+
+    void StartPlayAgain()
+    {
+        CancelInvoke(nameof(TestFriendAnswers));
+        ShowConfirm(false);
+        SetPlayAgainState(PlayAgainState.Starting, startingText);
+        if (menuButton) menuButton.interactable = false;
         Time.timeScale = 1f;
+        onPlayAgainStart?.Invoke();
+        if (testWithoutNetworking) Invoke(nameof(ReloadLevel), 0.8f);
+    }
+
+    void TestFriendAnswers() => FriendAnsweredPlayAgain(testFriendSaysYes);
+
+    void ReloadLevel()
+    {
+        leaving = true;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    void SetPlayAgainState(PlayAgainState state, string status)
+    {
+        PlayAgainStatus = state;
+        SetStatus(status);
+        if (!playAgainButton) return;
+        playAgainButton.interactable = state != PlayAgainState.Starting;
+        var label = playAgainButton.GetComponentInChildren<TMP_Text>(true);
+        if (label) label.text = state == PlayAgainState.Asking ? cancelLabel : playAgainLabel;
+        if (statusText && state != PlayAgainState.None)
+        {
+            var t = statusText.rectTransform;
+            DOTween.Kill(t);
+            t.localScale = Vector3.one;
+            t.DOPunchScale(Vector3.one * 0.12f, 0.3f, 6).SetUpdate(true).SetLink(statusText.gameObject);
+        }
+    }
+
+    void ShowConfirm(bool show)
+    {
+        if (!confirmPopup) return;
+        if (!show) { confirmPopup.SetActive(false); return; }
+        if (confirmText) confirmText.text = friendAskedText;
+        confirmPopup.SetActive(true);
+        confirmPopup.transform.SetAsLastSibling();
+        var box = confirmPopup.transform.childCount > 0 ? confirmPopup.transform.GetChild(0) : confirmPopup.transform;
+        DOTween.Kill(box);
+        box.localScale = Vector3.one * 0.6f;
+        box.DOScale(1f, 0.35f).SetEase(Ease.OutBack, 2.2f).SetUpdate(true).SetLink(confirmPopup);
+    }
+
+    [ContextMenu("Build Play Again")]
+    void BuildPlayAgain()
+    {
+        if (!menuButton) { Debug.LogWarning("Build Play Again needs the Main Menu button.", this); return; }
+        var menuRt = (RectTransform)menuButton.transform;
+
+        if (!playAgainButton)
+        {
+            var b = Instantiate(menuButton.gameObject, menuRt.parent);
+            b.name = "PlayAgainButton";
+            b.transform.SetSiblingIndex(menuRt.GetSiblingIndex());
+            var rt = (RectTransform)b.transform;
+            rt.localScale = Vector3.one;
+            float half = menuRt.sizeDelta.x * 0.5f + 20f;
+            rt.anchoredPosition = menuRt.anchoredPosition + new Vector2(-half, 0f);
+            menuRt.anchoredPosition += new Vector2(half, 0f);
+            playAgainButton = b.GetComponent<Button>();
+            playAgainButton.onClick = new Button.ButtonClickedEvent();
+            var label = b.GetComponentInChildren<TMP_Text>(true);
+            if (label) label.text = playAgainLabel;
+            Created(b);
+        }
+
+        if (!confirmPopup)
+        {
+            var layer = new GameObject("PlayAgainConfirm", typeof(RectTransform), typeof(Image));
+            var lrt = (RectTransform)layer.transform;
+            lrt.SetParent(transform, false);
+            lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = lrt.offsetMax = Vector2.zero;
+            layer.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+
+            var box = new GameObject("Box", typeof(RectTransform), typeof(Image));
+            var brt = (RectTransform)box.transform;
+            brt.SetParent(lrt, false);
+            brt.sizeDelta = new Vector2(640f, 320f);
+            var boxImg = box.GetComponent<Image>();
+            var panelImg = panel ? panel.GetComponent<Image>() : null;
+            if (panelImg)
+            {
+                boxImg.sprite = panelImg.sprite; boxImg.type = panelImg.type; boxImg.color = panelImg.color;
+                boxImg.pixelsPerUnitMultiplier = panelImg.pixelsPerUnitMultiplier;
+            }
+            else boxImg.color = new Color(0.12f, 0.08f, 0.18f, 0.97f);
+
+            if (subtitleText)
+            {
+                var t = Instantiate(subtitleText.gameObject, brt);
+                t.name = "Question";
+                var trt = (RectTransform)t.transform;
+                trt.localScale = Vector3.one; trt.localRotation = Quaternion.identity;
+                trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 0.5f);
+                trt.pivot = new Vector2(0.5f, 0.5f);
+                trt.sizeDelta = new Vector2(560f, 140f);
+                trt.anchoredPosition = new Vector2(0f, 60f);
+                confirmText = t.GetComponent<TMP_Text>();
+                confirmText.text = friendAskedText;
+                confirmText.alignment = TextAlignmentOptions.Center;
+                confirmText.alpha = 1f;
+            }
+
+            yesButton = MakeSmallButton(brt, "YesButton", "Yes!", -130f);
+            noButton = MakeSmallButton(brt, "NoButton", "No", 130f);
+            layer.SetActive(false);
+            confirmPopup = layer;
+            Created(layer);
+        }
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+        {
+            UnityEditor.EditorUtility.SetDirty(this);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
+        }
+#endif
+    }
+
+    Button MakeSmallButton(RectTransform parent, string name, string text, float x)
+    {
+        var b = Instantiate(menuButton.gameObject, parent);
+        b.name = name;
+        var rt = (RectTransform)b.transform;
+        rt.localScale = Vector3.one;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(230f, 88f);
+        rt.anchoredPosition = new Vector2(x, -80f);
+        var btn = b.GetComponent<Button>();
+        btn.onClick = new Button.ButtonClickedEvent();
+        btn.interactable = true;
+        var label = b.GetComponentInChildren<TMP_Text>(true);
+        if (label) label.text = text;
+        return btn;
+    }
+
+    static void Created(GameObject go)
+    {
+#if UNITY_EDITOR
+        if (!Application.isPlaying) UnityEditor.Undo.RegisterCreatedObjectUndo(go, "Build Play Again");
+#endif
     }
 
     public void MainMenu()

@@ -1298,7 +1298,7 @@ RectTransform:
   m_GameObject: {fileID: 333191522}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.7065625, y: 0.7065625, z: 1}
+  m_LocalScale: {x: 0.70667046, y: 0.70667046, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 50978098}
@@ -4071,7 +4071,7 @@ RectTransform:
   m_GameObject: {fileID: 1245925753}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.73636365, y: 0.73636365, z: 1}
+  m_LocalScale: {x: 0.5577273, y: 0.5577273, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1557219333}
@@ -6655,6 +6655,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1923388176020715745, guid: 28d6c372c0739f942b191917c05b6b4c, type: 3}
+      propertyPath: m_DisconnectTimeoutMS
+      value: 5000
+      objectReference: {fileID: 0}
     - target: {fileID: 4235829785464698440, guid: 28d6c372c0739f942b191917c05b6b4c, type: 3}
       propertyPath: m_Name
       value: '!! NETWORK MANAGER'
@@ -6665,7 +6669,7 @@ PrefabInstance:
       objectReference: {fileID: 845525062}
     - target: {fileID: 8501463076288431310, guid: 28d6c372c0739f942b191917c05b6b4c, type: 3}
       propertyPath: gameSceneName
-      value: Zac Scene
+      value: game
       objectReference: {fileID: 0}
     - target: {fileID: 8501463076288431310, guid: 28d6c372c0739f942b191917c05b6b4c, type: 3}
       propertyPath: joinCodeInput

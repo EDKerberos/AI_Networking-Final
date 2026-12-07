@@ -1,4 +1,4 @@
-using UnityEngine;
+ using UnityEngine;
 using Unity.Netcode;
 
 public class PlayerSpawner : MonoBehaviour
@@ -63,9 +63,14 @@ public class PlayerSpawner : MonoBehaviour
         if (!networkManager.IsServer)
             return;
 
-        // Prevent duplicate spawning.
-        if (networkManager.ConnectedClients[clientId].PlayerObject != null)
+        // Play Again: the player already exists, so put them back at their spawn point
+        NetworkObject existing = networkManager.ConnectedClients[clientId].PlayerObject;
+        if (existing != null)
+        {
+            Transform sp = clientId == NetworkManager.ServerClientId ? player1SpawnPoint : player2SpawnPoint;
+            existing.GetComponent<PlayerControllerNetworking>()?.ResetForNewRoundServer(sp.position, sp.rotation);
             return;
+        }
 
         GameObject prefab;
         Transform spawnPoint;
@@ -100,7 +105,7 @@ public class PlayerSpawner : MonoBehaviour
     {
         if (networkManager != null)
         {
-            NetworkManager.Singleton.OnClientConnectedCallback -= OnClientConnected;
+            networkManager.OnClientConnectedCallback -= OnClientConnected;
             networkManager.OnServerStarted -= InitializeServer;
         }
     }

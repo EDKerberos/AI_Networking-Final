@@ -1,6 +1,7 @@
 using UnityEngine;
 using Unity.Netcode;
 using System.Collections;
+using Unity.Netcode.Components;
 
 [RequireComponent(typeof(CharacterController))]
 [RequireComponent(typeof(PlayerRegistration))]
@@ -102,6 +103,14 @@ public class PlayerControllerNetworking : NetworkBehaviour
     {
         if (!IsSpawned || !IsOwner || !controller.enabled)
             return;
+
+        // the level was reloaded: grab the new camera
+        if (mainCamera == null && Camera.main != null)
+        {
+            cam = Camera.main;
+            mainCamera = cam.transform;
+            defaultFOV = cam.fieldOfView;
+        }
 
         // stop movement when being haunted
         if (isTrapped.Value)
@@ -241,6 +250,31 @@ public class PlayerControllerNetworking : NetworkBehaviour
         int max = ShakelightCounter.Instance != null ? ShakelightCounter.Instance.MaxUses : int.MaxValue;
         if (lightCharges.Value < max)
             lightCharges.Value++;
+    }
+
+    // Play Again
+    public void ResetForNewRoundServer(Vector3 position, Quaternion rotation)
+    {
+        if (!IsServer)
+            return;
+
+        isTrapped.Value = false;
+        lightCharges.Value = 0;
+        ResetForNewRoundRpc(position, rotation);
+    }
+
+    [Rpc(SendTo.Owner)]
+    private void ResetForNewRoundRpc(Vector3 position, Quaternion rotation)
+    {
+        controller.enabled = false;
+
+        NetworkTransform nt = GetComponent<NetworkTransform>();
+        if (nt != null) nt.Teleport(position, rotation, transform.localScale);
+        else transform.SetPositionAndRotation(position, rotation);
+
+        verticalVelocity = 0f;
+        stealthMode.Value = false;
+        controller.enabled = true;
     }
 
     private string GetDisplayName()

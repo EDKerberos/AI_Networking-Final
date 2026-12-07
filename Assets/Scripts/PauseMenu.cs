@@ -36,6 +36,7 @@ public class PauseMenu : MonoBehaviour
     public bool IsPaused { get; private set; }
     public event Action<bool> OnPauseChanged;
     public event Action OnSettingsPressed;
+    public event Action OnQuitPressed;
 
     float timeScaleBefore = 1f;
     Vector3 panelScale = Vector3.one;
@@ -100,6 +101,7 @@ public class PauseMenu : MonoBehaviour
 
     public void Quit()
     {
+        OnQuitPressed?.Invoke();
         RestoreTime();
         IsPaused = false;
         if (!string.IsNullOrEmpty(mainMenuScene)) SceneManager.LoadScene(mainMenuScene);

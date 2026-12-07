@@ -25,6 +25,11 @@ public class MultiplayerMenu : MonoBehaviour
     private async void Start()
     {
         if (lobby == null) lobby = FindAnyObjectByType<LobbyWaitingRoom>();
+        if (lobby == null) return;   // not in the StartMenu
+
+        foreach (var e in new UnityEngine.Events.UnityEventBase[] { lobby.onHost, lobby.onJoin, lobby.onCancel })
+            for (int i = 0; i < e.GetPersistentEventCount(); i++)
+                e.SetPersistentListenerState(i, UnityEngine.Events.UnityEventCallState.Off);
 
         lobby.onHost.AddListener(StartHost);
         lobby.onJoin.AddListener(StartClient);
@@ -100,6 +105,7 @@ public class MultiplayerMenu : MonoBehaviour
 
     public async void StartClient(string code)
     {
+        if (string.IsNullOrWhiteSpace(code)) return;
         int myAttempt = ++attempt;
 
         try
@@ -140,6 +146,7 @@ public class MultiplayerMenu : MonoBehaviour
 
     private void OnClientConnected(ulong clientId)
     {
+        if (lobby == null) return;
         var nm = NetworkManager.Singleton;
 
         if (nm.IsServer)
@@ -161,6 +168,7 @@ public class MultiplayerMenu : MonoBehaviour
 
     private void OnClientDisconnected(ulong clientId)
     {
+        if (lobby == null) return;
         var nm = NetworkManager.Singleton;
         if (nm == null || loadingGame) return;
 

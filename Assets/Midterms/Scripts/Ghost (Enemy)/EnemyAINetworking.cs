@@ -360,7 +360,8 @@ public class EnemyAINetworking : NetworkBehaviour
 
         if (killTimer >= killTime)
         {
-            GameOverClientRpc();
+            GameStateManager.Instance.TriggerGameOver();
+            killTimer = float.MinValue;
         }
     }
 
