@@ -53,6 +53,13 @@ public class PlayerControllerNetworking : NetworkBehaviour
 
     private float footstepTimer;
 
+    [Header("Haunt Feed")]
+    [Tooltip("Face shown in the haunt feed row.")]
+    [SerializeField] private Sprite hauntFace;
+    [Tooltip("Leave empty to use 'Player 1' / 'Player 2'.")]
+    [SerializeField] private string playerName = "";
+    [SerializeField] private bool showYouForLocalPlayer = true;
+
     private NetworkVariable<bool> isTrapped = new NetworkVariable<bool>(
         false,
         NetworkVariableReadPermission.Everyone,
@@ -63,14 +70,12 @@ public class PlayerControllerNetworking : NetworkBehaviour
 
     private CharacterController controller;
 
+    private int FeedId => (int)OwnerClientId;
+
 
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
-
-        cam = Camera.main;
-        mainCamera = cam.transform;
-        defaultFOV = cam.fieldOfView;
     }
 
     private IEnumerator InitializeController()
@@ -105,9 +110,12 @@ public class PlayerControllerNetworking : NetworkBehaviour
             return;
         }
 
-        if (Input.GetKeyDown(lightKey) && lightCharges.Value > 0)
+        if (Input.GetKeyDown(lightKey))
         {
-            UseLightServerRpc();
+            if (lightCharges.Value > 0)
+                UseLightServerRpc();
+            else
+                ItemManager.Instance?.PlayLightEmpty(); // shake + empty sound
         }
 
         // go to stealth mode mama
@@ -207,12 +215,21 @@ public class PlayerControllerNetworking : NetworkBehaviour
     }
 
     // server side stuff
-    public void SetTrappedServer(bool trapped)
+    public void SetTrappedServer(bool trapped, float hauntSeconds = -1f)
     {
         if (!IsServer)
             return;
 
+        if (isTrapped.Value == trapped)
+            return;
+
         isTrapped.Value = trapped;
+
+        // tell every client's haunt feed
+        if (trapped)
+            HauntStartedRpc(hauntSeconds);
+        else
+            HauntEndedRpc();
     }
 
     public void AddLightChargeServer()
@@ -220,7 +237,18 @@ public class PlayerControllerNetworking : NetworkBehaviour
         if (!IsServer)
             return;
 
-        lightCharges.Value++;
+        // don't go above the number of bulbs in the UI
+        int max = ShakelightCounter.Instance != null ? ShakelightCounter.Instance.MaxUses : int.MaxValue;
+        if (lightCharges.Value < max)
+            lightCharges.Value++;
+    }
+
+    private string GetDisplayName()
+    {
+        if (IsOwner && showYouForLocalPlayer)
+            return "You";
+
+        return string.IsNullOrEmpty(playerName) ? $"Player {OwnerClientId + 1}" : playerName;
     }
 
     /*
@@ -233,11 +261,23 @@ public class PlayerControllerNetworking : NetworkBehaviour
     {
         controller.enabled = false;
 
+        cam = Camera.main;
+        if (cam != null)
+        {
+            mainCamera = cam.transform;
+            defaultFOV = cam.fieldOfView;
+        }
+        else
+        {
+            Debug.LogWarning("PlayerControllerNetworking: no camera tagged MainCamera found.");
+        }
+
         lightCharges.OnValueChanged += OnLightChargesChanged;
 
         if (IsOwner)
         {
-            ItemManager.Instance?.UpdateLightUI(lightCharges.Value);
+            // show current charges without the pop animation
+            ItemManager.Instance?.UpdateLightUI(lightCharges.Value, false);
             StartCoroutine(InitializeController());
         }
     }
@@ -290,9 +330,26 @@ public class PlayerControllerNetworking : NetworkBehaviour
         SoundManagerNetworking.EmitSound(transform.position, soundRadius, enemyLayers);
     }
 
+    // runs on host + all clients
+    [Rpc(SendTo.Everyone)]
+    private void HauntStartedRpc(float seconds)
+    {
+        HauntFeed.Instance?.ShowHaunt(FeedId, GetDisplayName(), hauntFace, seconds);
+    }
+
+    // runs on host + all clients
+    [Rpc(SendTo.Everyone)]
+    private void HauntEndedRpc()
+    {
+        HauntFeed.Instance?.Rescue(FeedId);
+    }
+
     public override void OnNetworkDespawn()
     {
         lightCharges.OnValueChanged -= OnLightChargesChanged;
+
+        // remove this player's row if they leave while haunted
+        HauntFeed.Instance?.Cancel(FeedId);
 
         if (IsOwner && cam != null)
             cam.fieldOfView = defaultFOV;
