@@ -104,8 +104,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyFOVVisual
   eyePoint: {fileID: 3569590306105723696}
-  viewDistance: 6
-  fieldOfView: 75
+  viewDistance: 5
+  fieldOfView: 55
   rayCount: 30
   obstructionMask:
     serializedVersion: 2
@@ -497,8 +497,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyVisionNetworking
   ShowTopMostFoldoutHeaderGroup: 1
   eyePoint: {fileID: 3569590306105723696}
-  viewDistance: 6
-  fieldOfView: 75
+  viewDistance: 5
+  fieldOfView: 55
   playerMask:
     serializedVersion: 2
     m_Bits: 256
