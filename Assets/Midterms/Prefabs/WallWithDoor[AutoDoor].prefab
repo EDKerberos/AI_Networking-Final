@@ -9,16 +9,28 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: afeedc02f5272f04fb545aae2accc5f7, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.5500001
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: afeedc02f5272f04fb545aae2accc5f7, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.5500001
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: afeedc02f5272f04fb545aae2accc5f7, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.5500001
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: afeedc02f5272f04fb545aae2accc5f7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -4.6
+      value: -102
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: afeedc02f5272f04fb545aae2accc5f7, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: afeedc02f5272f04fb545aae2accc5f7, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -10.18
+      value: -15.65
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: afeedc02f5272f04fb545aae2accc5f7, type: 3}
       propertyPath: m_LocalRotation.w
@@ -47,6 +59,10 @@ PrefabInstance:
     - target: {fileID: -8679921383154817045, guid: afeedc02f5272f04fb545aae2accc5f7, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: afeedc02f5272f04fb545aae2accc5f7, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8567752630466425660, guid: afeedc02f5272f04fb545aae2accc5f7, type: 3}
       propertyPath: m_Icon
@@ -162,7 +178,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 96880363
+  GlobalObjectIdHash: 2352758970
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -190,10 +206,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AutoDoor
   ShowTopMostFoldoutHeaderGroup: 1
-  doorRenderer: {fileID: 8253883583482829364}
+  doorTransform: {fileID: 6653109481186912966}
   doorCollider: {fileID: 4444474707554966880}
   doorNavMeshObstacle: {fileID: 6405480725948722224}
-  center: {x: -0.85, y: 0.35, z: 0}
+  motion: 1
+  slideOffset: {x: 2, y: 0, z: 0}
+  swingAngle: {x: 0, y: 0, z: -90}
+  openDuration: 0.4
+  closeDuration: 0.5
+  openEase: 27
+  closeEase: 7
+  openSfx: {fileID: 8300000, guid: ff8ae6678e1a9104bb2e97e5b0e56890, type: 3}
+  closeSfx: {fileID: 8300000, guid: 7c61ec61f3d89cf4e862656f758c2cc6, type: 3}
+  center: {x: 0, y: 0, z: -1.5}
   radius: 3
 --- !u!1 &2611295220484952750 stripped
 GameObject:
@@ -222,8 +247,8 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: -9172926400841956055, guid: afeedc02f5272f04fb545aae2accc5f7, type: 3}
---- !u!23 &8253883583482829364 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 6518935826604193227, guid: afeedc02f5272f04fb545aae2accc5f7, type: 3}
+--- !u!4 &6653109481186912966 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -817173354630970055, guid: afeedc02f5272f04fb545aae2accc5f7, type: 3}
   m_PrefabInstance: {fileID: 2953313499778084863}
   m_PrefabAsset: {fileID: 0}

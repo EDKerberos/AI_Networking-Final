@@ -12,10 +12,16 @@ public class ItemManager : NetworkBehaviour
         NetworkVariableWritePermission.Server
     );
 
+    [Header("UI")]
+    [Tooltip("Optional. Leave empty to use CandyCounter.Instance.")]
+    [SerializeField] private CandyCounter candyCounter;
+    [Tooltip("Optional fallback if there's no CandyCounter in the scene.")]
     [SerializeField] private TMP_Text candyCountText;
     [SerializeField] private TMP_Text lightChargeText;
 
     public int CandyCount => candyCount.Value;
+
+    private CandyCounter Counter => candyCounter != null ? candyCounter : CandyCounter.Instance;
 
     private void Awake()
     {
@@ -42,17 +48,25 @@ public class ItemManager : NetworkBehaviour
 
     private void OnCandyCountChanged(int previousValue, int newValue)
     {
-        UpdateCandyUI(newValue);
+        UpdateCandyUI(newValue, animate: true);
     }
 
-    private void UpdateCandyUI(int amount)
+    private void UpdateCandyUI(int amount, bool animate)
     {
-        candyCountText.text = "Candies: " + amount;
+        if (Counter != null)
+        {
+            Counter.SetCount(amount, animate);
+        }
+        else if (candyCountText != null)
+        {
+            candyCountText.text = "Candies: " + amount;
+        }
     }
 
     public void UpdateLightUI(int amount)
     {
-        lightChargeText.text = "Shakelight Uses: " + amount;
+        if (lightChargeText != null)
+            lightChargeText.text = "Shakelight Uses: " + amount;
     }
 
     /*
@@ -65,7 +79,8 @@ public class ItemManager : NetworkBehaviour
     {
         candyCount.OnValueChanged += OnCandyCountChanged;
 
-        UpdateCandyUI(candyCount.Value);
+        // no pop/sound on join, just show the current number
+        UpdateCandyUI(candyCount.Value, animate: false);
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]

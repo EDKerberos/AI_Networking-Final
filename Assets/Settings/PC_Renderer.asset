@@ -16,14 +16,14 @@ MonoBehaviour:
   settings:
     shader: {fileID: 4800000, guid: c5bf1deea20c9e14dab64904e2229568, type: 3}
     injectionPoint: 550
-    showInSceneView: 1
+    showInSceneView: 0
     bands: 12
     bandStrength: 0.5
-    saturation: 1.577
+    saturation: 2
     outlineColor: {r: 0, g: 0, b: 0, a: 1}
-    outlineThickness: 1
+    outlineThickness: 1.5
     depthSensitivity: 0.028
-    normalSensitivity: 0.5
+    normalSensitivity: 2
     outlineFadeDistance: 60
 --- !u!114 &11400000
 MonoBehaviour:

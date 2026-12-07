@@ -4,29 +4,29 @@ using Unity.Netcode;
 public class CameraFollower : MonoBehaviour
 {
     private Transform target;
+    private PlayerRegistration targetRegistration;
 
     [Header("Camera Settings")]
     [SerializeField] private Vector3 offset = new Vector3(0f, 12f, -8f);
-    [SerializeField] private float followSpeed;
+    [SerializeField] private Vector3 lookOffset = new Vector3(0f, 1f, 0f); // look at chest, not feet
+
+    [Header("Smoothing")]
+    [SerializeField] private float followSpeed = 8f;   // higher = snappier position
+    [SerializeField] private float rotationSpeed = 10f; // higher = snappier rotation
 
     private void OnEnable()
     {
-        target = null;
+        ClearTarget();
     }
 
     private void LateUpdate()
     {
         // Always validate that our target is still locally owned.
-        if (target != null)
+        if (target != null &&
+            (targetRegistration == null || !targetRegistration.IsLocallyControlled))
         {
-            PlayerRegistration registration =
-                target.GetComponent<PlayerRegistration>();
-
-            if (registration == null || !registration.IsLocallyControlled)
-            {
-                Debug.Log("CAMERA: Previous target is no longer locally controlled.");
-                target = null;
-            }
+            Debug.Log("CAMERA: Previous target is no longer locally controlled.");
+            ClearTarget();
         }
 
         if (target == null)
@@ -35,49 +35,65 @@ public class CameraFollower : MonoBehaviour
         if (target == null)
             return;
 
-        Vector3 targetPosition = target.position + offset;
+        // frame-rate independent lerp factors
+        float posT = 1f - Mathf.Exp(-followSpeed * Time.deltaTime);
+        float rotT = 1f - Mathf.Exp(-rotationSpeed * Time.deltaTime);
 
-        float smoothener = 1f - Mathf.Exp(-followSpeed * Time.deltaTime);
+        // smooth position
+        Vector3 desiredPosition = target.position + offset;
+        transform.position = Vector3.Lerp(transform.position, desiredPosition, posT);
 
-        transform.position = Vector3.Lerp(
-            transform.position,
-            targetPosition,
-            smoothener
-        );
+        // smooth rotation
+        Quaternion desiredRotation = GetLookRotation();
+        transform.rotation = Quaternion.Slerp(transform.rotation, desiredRotation, rotT);
+    }
 
-        transform.LookAt(target.position);
+    private Quaternion GetLookRotation()
+    {
+        Vector3 dir = (target.position + lookOffset) - transform.position;
+        return dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) : transform.rotation;
+    }
+
+    // jump straight to the player so the camera doesn't fly across the map on spawn
+    private void SnapToTarget()
+    {
+        transform.position = target.position + offset;
+        transform.rotation = GetLookRotation();
+    }
+
+    private void ClearTarget()
+    {
+        target = null;
+        targetRegistration = null;
     }
 
     private void FindLocalPlayer()
     {
         if (PlayerRegistry.Instance == null)
-        {
             return;
-        }
 
         foreach (Transform player in PlayerRegistry.Instance.Players)
         {
             if (player == null)
                 continue;
 
-            PlayerRegistration registration =
-                player.GetComponent<PlayerRegistration>();
+            PlayerRegistration registration = player.GetComponent<PlayerRegistration>();
 
-            if (registration == null)
+            if (registration == null || !registration.IsLocallyControlled)
                 continue;
 
-            if (registration.IsLocallyControlled)
-            {
-                target = player;
+            target = player;
+            targetRegistration = registration;
+            SnapToTarget();
 
-                Debug.Log(
-                    $"CAMERA CONNECTED | " +
-                    $"Player: {player.name} | " +
-                    $"Owner: {player.GetComponent<NetworkObject>().OwnerClientId}"
-                );
+            NetworkObject netObj = player.GetComponent<NetworkObject>();
+            Debug.Log(
+                $"CAMERA CONNECTED | " +
+                $"Player: {player.name} | " +
+                $"Owner: {(netObj != null ? netObj.OwnerClientId.ToString() : "?")}"
+            );
 
-                return;
-            }
+            return;
         }
     }
 }

@@ -1,0 +1,559 @@
+fileFormatVersion: 2
+guid: d42d5ffc9bdd15342805e77c91cd1fcf
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3600818589271644986
+    second: ks_logo_wtw_0
+  - first:
+      213: 7927587578272245706
+    second: ks_logo_wtw_1
+  - first:
+      213: 8600518413896941610
+    second: ks_logo_wtw_2
+  - first:
+      213: -4361941203772283392
+    second: ks_logo_wtw_3
+  - first:
+      213: -6976003324011420478
+    second: ks_logo_wtw_4
+  - first:
+      213: 6661996336695555730
+    second: ks_logo_wtw_5
+  - first:
+      213: 8165960079102971391
+    second: ks_logo_wtw_6
+  - first:
+      213: 6872850558539011396
+    second: ks_logo_wtw_7
+  - first:
+      213: -5756044214993544267
+    second: ks_logo_wtw_8
+  - first:
+      213: -6459744274301627212
+    second: ks_logo_wtw_9
+  - first:
+      213: -7236657692744263803
+    second: ks_logo_wtw_10
+  - first:
+      213: 2176000901157056772
+    second: ks_logo_wtw_11
+  - first:
+      213: 4147105674534572968
+    second: ks_logo_wtw_12
+  - first:
+      213: 4825040959021577614
+    second: ks_logo_wtw_13
+  - first:
+      213: -953309372495553606
+    second: ks_logo_wtw_14
+  - first:
+      213: -2452018390224093287
+    second: ks_logo_wtw_15
+  - first:
+      213: -6593107256523208567
+    second: ks_logo_wtw_16
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: ks_logo_wtw_0
+      rect:
+        serializedVersion: 2
+        x: 61
+        y: 215
+        width: 550
+        height: 591
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c427dd2292570ec0800000000000000
+      internalID: -3600818589271644986
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 102
+        width: 79
+        height: 99
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac767b876e2740e60800000000000000
+      internalID: 7927587578272245706
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_2
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 105
+        width: 75
+        height: 92
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2088801eed2b5770800000000000000
+      internalID: 8600518413896941610
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_3
+      rect:
+        serializedVersion: 2
+        x: 158
+        y: 109
+        width: 79
+        height: 88
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0066302f5954773c0800000000000000
+      internalID: -4361941203772283392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_4
+      rect:
+        serializedVersion: 2
+        x: 238
+        y: 104
+        width: 82
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c4ea50ffe1403f90800000000000000
+      internalID: -6976003324011420478
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_5
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 106
+        width: 70
+        height: 88
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29631b71f5a247c50800000000000000
+      internalID: 6661996336695555730
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_6
+      rect:
+        serializedVersion: 2
+        x: 388
+        y: 105
+        width: 83
+        height: 87
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffd04f44d61535170800000000000000
+      internalID: 8165960079102971391
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_7
+      rect:
+        serializedVersion: 2
+        x: 471
+        y: 99
+        width: 98
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44510184b25416f50800000000000000
+      internalID: 6872850558539011396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_8
+      rect:
+        serializedVersion: 2
+        x: 574
+        y: 103
+        width: 72
+        height: 92
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5bb1ed5884c6e10b0800000000000000
+      internalID: -5756044214993544267
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_9
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 42
+        width: 76
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b45366cec06a56a0800000000000000
+      internalID: -6459744274301627212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_10
+      rect:
+        serializedVersion: 2
+        x: 161
+        y: 0
+        width: 92
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58751ee7b2a329b90800000000000000
+      internalID: -7236657692744263803
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_11
+      rect:
+        serializedVersion: 2
+        x: 250
+        y: 0
+        width: 55
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40175686a45b23e10800000000000000
+      internalID: 2176000901157056772
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_12
+      rect:
+        serializedVersion: 2
+        x: 308
+        y: 0
+        width: 54
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a3d3a083aa7d8930800000000000000
+      internalID: 4147105674534572968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_13
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 6
+        width: 25
+        height: 77
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e85f035203df5f240800000000000000
+      internalID: 4825040959021577614
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_14
+      rect:
+        serializedVersion: 2
+        x: 381
+        y: 10
+        width: 50
+        height: 75
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abb1a533d2a25c2f0800000000000000
+      internalID: -953309372495553606
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_15
+      rect:
+        serializedVersion: 2
+        x: 427
+        y: 6
+        width: 48
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99fb7f3f34ea8fdd0800000000000000
+      internalID: -2452018390224093287
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ks_logo_wtw_16
+      rect:
+        serializedVersion: 2
+        x: 475
+        y: 40
+        width: 79
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98842e8c1e39084a0800000000000000
+      internalID: -6593107256523208567
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      ks_logo_wtw_0: -3600818589271644986
+      ks_logo_wtw_1: 7927587578272245706
+      ks_logo_wtw_10: -7236657692744263803
+      ks_logo_wtw_11: 2176000901157056772
+      ks_logo_wtw_12: 4147105674534572968
+      ks_logo_wtw_13: 4825040959021577614
+      ks_logo_wtw_14: -953309372495553606
+      ks_logo_wtw_15: -2452018390224093287
+      ks_logo_wtw_16: -6593107256523208567
+      ks_logo_wtw_2: 8600518413896941610
+      ks_logo_wtw_3: -4361941203772283392
+      ks_logo_wtw_4: -6976003324011420478
+      ks_logo_wtw_5: 6661996336695555730
+      ks_logo_wtw_6: 8165960079102971391
+      ks_logo_wtw_7: 6872850558539011396
+      ks_logo_wtw_8: -5756044214993544267
+      ks_logo_wtw_9: -6459744274301627212
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

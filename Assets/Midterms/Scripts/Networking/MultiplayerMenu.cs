@@ -1,129 +1,196 @@
+using System;
+using System.Collections;
 using Unity.Netcode;
-using Unity.Netcode.Transports.UTP;  
-using Unity.Networking.Transport;
-using Unity.Networking.Transport.Relay;   
+using Unity.Netcode.Transports.UTP;
+using Unity.Services.Authentication;
+using Unity.Services.Core;
 using Unity.Services.Relay;
 using Unity.Services.Relay.Models;
-using Unity.Services.Core;                
-using Unity.Services.Authentication;      
-using System.Threading.Tasks;             
 using UnityEngine;
-using TMPro;                              
+using UnityEngine.SceneManagement;
 
 public class MultiplayerMenu : MonoBehaviour
 {
-    [SerializeField] private GameObject menuUI;
-    [SerializeField] private GameObject gameUI;
-    [SerializeField] private TMP_InputField joinCodeInput;
-    [SerializeField] private TMP_Text joinCodeText;
-    [SerializeField] private TMP_Text statusText;
+    [SerializeField] private LobbyWaitingRoom lobby;
+    [SerializeField] private string gameSceneName = "GameScene";
+    [SerializeField] private float startDelay = 1.2f; // time to show "Friend joined!" before loading
 
     //private const string WebGLConnectionType = "wss";
-    private const string ConnectionType = "udp";
+    private const string ConnectionType = "dtls"; // encrypted; "udp" also works
+    private const int MaxConnections = 1;          // 2-player lobby: host + 1 friend
+
+    private int attempt;          // bumps on cancel so late async results get ignored
+    private bool loadingGame;
 
     private async void Start()
     {
-        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+        if (lobby == null) lobby = FindAnyObjectByType<LobbyWaitingRoom>();
+
+        lobby.onHost.AddListener(StartHost);
+        lobby.onJoin.AddListener(StartClient);
+        lobby.onCancel.AddListener(Cancel);
+
+        NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnected;
+        NetworkManager.Singleton.OnClientDisconnectCallback += OnClientDisconnected;
+
+        try
         {
-            menuUI.SetActive(false);
+            if (UnityServices.State != ServicesInitializationState.Initialized)
+                await UnityServices.InitializeAsync();
+
+            if (!AuthenticationService.Instance.IsSignedIn)
+                await AuthenticationService.Instance.SignInAnonymouslyAsync();
         }
-
-        await UnityServices.InitializeAsync();
-
-        if (!AuthenticationService.Instance.IsSignedIn)
+        catch (Exception e)
         {
-            await AuthenticationService.Instance.SignInAnonymouslyAsync();
-            statusText.text = "Signed in locally. Ready to connect.";
+            Debug.LogError(e);
+            lobby.ShowError("Couldn't connect to the internet.");
         }
     }
+
+    private void OnDestroy()
+    {
+        if (lobby != null)
+        {
+            lobby.onHost.RemoveListener(StartHost);
+            lobby.onJoin.RemoveListener(StartClient);
+            lobby.onCancel.RemoveListener(Cancel);
+        }
+
+        if (NetworkManager.Singleton != null)
+        {
+            NetworkManager.Singleton.OnClientConnectedCallback -= OnClientConnected;
+            NetworkManager.Singleton.OnClientDisconnectCallback -= OnClientDisconnected;
+        }
+    }
+
+    // ---------------------------------------------------------------- host
 
     public async void StartHost()
     {
+        int myAttempt = ++attempt;
+
         try
         {
-            statusText.text = "Creating Relay Session...";
-
-            Allocation allocation = await RelayService.Instance.CreateAllocationAsync(4);
-
+            Allocation allocation = await RelayService.Instance.CreateAllocationAsync(MaxConnections);
             string joinCode = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
 
-            UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
-            RelayServerData relayData = new RelayServerData(allocation, "udp");
+            if (myAttempt != attempt) return; // player pressed X while we were waiting
 
-            transport.SetRelayServerData(relayData);
+            var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+            transport.SetRelayServerData(allocation.ToRelayServerData(ConnectionType));
 
-            bool started = NetworkManager.Singleton.StartHost();
-
-            if (started)
+            if (NetworkManager.Singleton.StartHost())
             {
-                joinCodeText.text = "Join Code: " + joinCode;
-                statusText.text = "Host started successfully!";
-
-                if (menuUI != null)
-                    gameUI.SetActive(true);
-                    menuUI.SetActive(false);
+                lobby.ShowHosting(joinCode); // shows code + "Waiting for a friend... 1/2"
             }
             else
             {
-                statusText.text = "Host failed to start.";
+                lobby.ShowError("Couldn't start the party.");
             }
         }
-        catch (System.Exception e)
+        catch (Exception e)
         {
             Debug.LogError(e);
-            statusText.text = "Failed to start Host.";
+            if (myAttempt == attempt) lobby.ShowError("Couldn't create the party.");
         }
     }
 
-    public async void StartClient()
+    // ---------------------------------------------------------------- client
+
+    public async void StartClient(string code)
     {
+        int myAttempt = ++attempt;
+
         try
         {
-            statusText.text = "Joining Session...";
+            JoinAllocation joinAllocation = await RelayService.Instance.JoinAllocationAsync(code);
 
-            JoinAllocation joinAllocation = await RelayService.Instance.JoinAllocationAsync(joinCodeInput.text);
+            if (myAttempt != attempt) return; // cancelled
 
-            if (string.IsNullOrWhiteSpace(joinCodeInput.text))
-            {
-                statusText.text = "Input a join code!";
-                return;
-            }
+            var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+            transport.SetRelayServerData(joinAllocation.ToRelayServerData(ConnectionType));
 
-            UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
-            RelayServerData relayData = new RelayServerData(joinAllocation, ConnectionType);
-
-            //transport.UseWebSockets = true;
-            transport.SetRelayServerData(relayData);
-
-            NetworkManager.Singleton.StartClient();
-
-            if (menuUI != null) 
-            {
-                gameUI.SetActive(true);
-                menuUI.SetActive(false);
-            }
+            if (!NetworkManager.Singleton.StartClient())
+                lobby.ShowError("Couldn't join.");
+            // ShowJoined() is called in OnClientConnected once we're actually in
         }
         catch (RelayServiceException e)
         {
             Debug.LogError(e);
-            statusText.text = "Invalid Join Code.";
+            if (myAttempt == attempt) lobby.ShowError("Invalid join code.");
+        }
+        catch (Exception e)
+        {
+            Debug.LogError(e);
+            if (myAttempt == attempt) lobby.ShowError("Couldn't join.");
         }
     }
+
+    // ---------------------------------------------------------------- cancel (X button)
+
+    public void Cancel()
+    {
+        attempt++; // ignore any Relay call still in progress
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+            NetworkManager.Singleton.Shutdown();
+    }
+
+    // ---------------------------------------------------------------- network callbacks
+
+    private void OnClientConnected(ulong clientId)
+    {
+        var nm = NetworkManager.Singleton;
+
+        if (nm.IsServer)
+        {
+            // host itself also fires this; only react when the friend arrives
+            if (clientId == nm.LocalClientId || loadingGame) return;
+
+            if (nm.ConnectedClientsIds.Count >= 2)
+            {
+                lobby.FriendJoined(); // 2/2 + sound + ghost wiggle
+                StartCoroutine(LoadGameAfterDelay());
+            }
+        }
+        else if (clientId == nm.LocalClientId)
+        {
+            lobby.ShowJoined(); // "Joined! Waiting for the host..."
+        }
+    }
+
+    private void OnClientDisconnected(ulong clientId)
+    {
+        var nm = NetworkManager.Singleton;
+        if (nm == null || loadingGame) return;
+
+        // we (the client) got kicked / failed to connect
+        if (!nm.IsServer && clientId == nm.LocalClientId)
+        {
+            string reason = nm.DisconnectReason;
+            lobby.ShowError(string.IsNullOrEmpty(reason) ? "Lost connection to the host." : reason);
+        }
+        // the friend left before the game started -> back to waiting 1/2
+        else if (nm.IsServer && clientId != nm.LocalClientId && lobby.Current == LobbyWaitingRoom.State.FriendJoined)
+        {
+            StopAllCoroutines();
+            lobby.ShowHosting(lobby.Code);
+        }
+    }
+
+    private IEnumerator LoadGameAfterDelay()
+    {
+        loadingGame = true;
+        yield return new WaitForSecondsRealtime(startDelay);
+
+        // friend may have left during the delay
+        if (NetworkManager.Singleton.ConnectedClientsIds.Count < 2)
+        {
+            loadingGame = false;
+            yield break;
+        }
+
+        // host loads the scene; the client is moved automatically
+        NetworkManager.Singleton.SceneManager.LoadScene(gameSceneName, LoadSceneMode.Single);
+    }
 }
-
-/*public class MultiplayerMenu : MonoBehaviour
-{
-    public void StartHost()
-    {
-        NetworkManager.Singleton.StartHost();
-    }
-    public void StartClient()
-    {
-        NetworkManager.Singleton.StartClient();
-    }
-
-    public void StartServer()
-    {
-        NetworkManager.Singleton.StartServer();
-    }
-}*/
