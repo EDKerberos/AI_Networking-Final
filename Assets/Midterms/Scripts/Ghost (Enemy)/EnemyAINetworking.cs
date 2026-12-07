@@ -319,7 +319,7 @@ public class EnemyAINetworking : NetworkBehaviour
         agent.isStopped = true;
         agent.ResetPath();
 
-        trappedPlayer.SetTrappedServer(true);
+        trappedPlayer.SetTrappedServer(true, killTime);
 
         killTimer = 0f;
 

@@ -15,13 +15,17 @@ public class ItemManager : NetworkBehaviour
     [Header("UI")]
     [Tooltip("Optional. Leave empty to use CandyCounter.Instance.")]
     [SerializeField] private CandyCounter candyCounter;
+    [Tooltip("Optional. Leave empty to use ShakelightCounter.Instance.")]
+    [SerializeField] private ShakelightCounter shakelightCounter;
     [Tooltip("Optional fallback if there's no CandyCounter in the scene.")]
     [SerializeField] private TMP_Text candyCountText;
+    [Tooltip("Optional fallback if there's no ShakelightCounter in the scene.")]
     [SerializeField] private TMP_Text lightChargeText;
 
     public int CandyCount => candyCount.Value;
 
     private CandyCounter Counter => candyCounter != null ? candyCounter : CandyCounter.Instance;
+    private ShakelightCounter Shakelight => shakelightCounter != null ? shakelightCounter : ShakelightCounter.Instance;
 
     private void Awake()
     {
@@ -63,10 +67,24 @@ public class ItemManager : NetworkBehaviour
         }
     }
 
-    public void UpdateLightUI(int amount)
+    public void UpdateLightUI(int amount, bool animate = true)
     {
-        if (lightChargeText != null)
+        if (Shakelight != null)
+        {
+            // going down plays the "use" pop + flash, going up plays the recharge pop
+            Shakelight.SetUses(amount, animate);
+        }
+        else if (lightChargeText != null)
+        {
             lightChargeText.text = "Shakelight Uses: " + amount;
+        }
+    }
+
+    // pressing E with no charges -> shake + empty sound
+    public void PlayLightEmpty()
+    {
+        if (Shakelight != null && Shakelight.Uses <= 0)
+            Shakelight.TryUse();
     }
 
     /*
